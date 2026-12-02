@@ -65,14 +65,26 @@
   .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:none;gap:14px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:9;max-width:calc(100% - 32px)}
   .toast.show{display:flex}
   .toast button{background:none;border:0;color:#8fb0ff;font:inherit;font-weight:700;cursor:pointer;padding:0}
+  .tabs{display:flex;gap:6px;margin:0 0 8px}.tabs button{flex:1;font:inherit;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 4px;cursor:pointer}
+  .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  #shop{display:none}.sadd{display:flex;gap:6px;margin:12px 0}.sadd input{flex:1;min-width:0;font-size:16px;padding:10px 12px}
+  .sadd .btn{font-size:18px;padding:6px 14px}
+  .si{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0}
+  .si input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ok)}
+  .si .sn{flex:1;font-size:17px;font-weight:600;word-break:break-word}
+  .si.dn .sn{text-decoration:line-through;color:var(--mute);font-weight:400}
+  .si .x{flex:none;border:0;background:none;color:var(--mute);font-size:22px;line-height:1;padding:2px 8px;cursor:pointer}
+  .shead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 2px;color:var(--mute);font-size:14px;font-weight:600}
+  .sempty{color:var(--mute);text-align:center;margin:30px 0}
   @media (prefers-color-scheme:dark){:root{--bg:#16181b;--card:#1f2226;--ink:#e8e6e1;--mute:#9aa0a6;--line:#30343a}select,textarea,input[type=text],input[type=date],input[type=time],.btn{background:#26292e;color-scheme:dark}}
 </style></head><body>
-<header><h1>סגירת שבוע – משימות <span id="sync" class="syncmsg"></span></h1><div class="stats" id="stats">טוען…</div></header>
+<header><h1>סגירת שבוע – משימות <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
 <main>
   <div class="add"><input type="text" id="newTitle" placeholder="משימה חדשה…"><select id="newArea"></select><input type="date" id="newDate" title="תאריך (לא חובה)"><input type="time" id="newTime" title="שעה (לא חובה)"><button class="btn" onclick="addNew()">+ הוסף משימה</button></div>
   <div class="tools"><input type="text" id="q" placeholder="🔍 חיפוש משימה…" oninput="QUERY=this.value.trim();render()"><button class="btn" id="viewBtn" onclick="toggleView()"></button><button class="btn" onclick="togglePrint()">🖨 הדפסה</button></div>
   <div id="printPanel"><b>דוח משימות להדפסה</b><div class="pr">מתאריך <input type="date" id="pFrom"> עד <input type="date" id="pTo"></div><div class="pr"><label><input type="checkbox" id="pLate" checked> כולל באיחור ובלי תאריך</label><label><input type="checkbox" id="pDone"> כולל בוצעו</label></div><div class="pr"><button class="btn" onclick="doPrint()">🖨 הדפס / שמור PDF</button><button class="btn" onclick="togglePrint()">סגור</button></div></div>
   <div id="list"></div>
+  <div id="shop"><div class="sadd"><input type="text" id="shopIn" placeholder="הוסף מוצר… (אפשר כמה, מופרדים בפסיק)" enterkeyhint="done" autocomplete="off"><button class="btn" onclick="shopAdd()">＋</button></div><div id="shopList"></div></div>
 </main>
 <div id="printArea"></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">ביטול</button></div>
@@ -214,6 +226,53 @@ function addNew(){if(ADDING)return;const i=document.getElementById('newTitle');c
   if(dup){notify('⚠️ כבר קיימת משימה פתוחה בשם הזה – לא נוספה');return}
   ADDING=true;const a=document.getElementById('newArea').value;const nd=document.getElementById('newDate'),nh=document.getElementById('newTime');call({a:'add',title:v,area:a,date:nd.value,time:nh.value}).then(()=>{i.value='';nd.value='';nh.value='';ADDING=false;load()}).catch(e=>{ADDING=false;document.getElementById('stats').textContent='שגיאה: '+e.message})}
 document.getElementById('newTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNew()}});
+// ---------- רשימת קניות ----------
+let MODE='tasks',SHOP=[],SHOPQ=Promise.resolve(),SHOPLOADED=false;
+try{MODE=localStorage.getItem('tasksMode')||'tasks'}catch(e){}
+function setMode(m){MODE=m;try{localStorage.setItem('tasksMode',m)}catch(e){}
+  const shop=m==='shop';
+  document.getElementById('shop').style.display=shop?'block':'none';
+  document.getElementById('list').style.display=shop?'none':'';
+  document.getElementById('stats').style.display=shop?'none':'';
+  document.querySelectorAll('.add,.tools,#printPanel').forEach(el=>{el.style.display=shop?'none':''});
+  document.getElementById('tabT').classList.toggle('on',!shop);document.getElementById('tabS').classList.toggle('on',shop);
+  if(shop){shopLoad();setTimeout(()=>{try{document.getElementById('shopIn').focus()}catch(e){}},50)}
+  fixHH()}
+function shopSave(){try{localStorage.setItem('shopCache',JSON.stringify(SHOP))}catch(e){}}
+function shopRender(){
+  const open=SHOP.filter(x=>!x.done),done=SHOP.filter(x=>x.done);
+  const row=x=>'<div class="si'+(x.done?' dn':'')+'"><input type="checkbox" '+(x.done?'checked ':'')+(x.tmp?'disabled ':'')+'onchange="shopToggle(\''+x.id+'\',this.checked)"><div class="sn">'+esc(x.item)+'</div><button class="x" aria-label="מחק" '+(x.tmp?'disabled ':'')+'onclick="shopDel(\''+x.id+'\')">×</button></div>';
+  let h=open.length?open.map(row).join(''):(done.length?'':'<div class="sempty">הרשימה ריקה 🙂<br>הקלד מוצר למעלה</div>');
+  if(done.length)h+='<div class="shead"><span>✓ נקנו ('+done.length+')</span><button class="btn" onclick="shopClear()">🗑 נקה הכל</button></div>'+done.map(row).join('');
+  document.getElementById('shopList').innerHTML=h;
+  document.getElementById('shopCnt').textContent=open.length?'('+open.length+')':'';
+}
+function shopApply(r){if(r&&r.items){SHOP=r.items;shopSave();shopRender()}}
+function shopCall(params){SHOPQ=SHOPQ.then(()=>call(params,2)).then(r=>{shopApply(r);setSync('')}).catch(e=>{setSync('⚠ הרשימה לא נשמרה: '+e.message);shopLoad()});return SHOPQ}
+function shopLoad(){
+  if(!KEY)return;
+  if(!SHOPLOADED){try{const c=JSON.parse(localStorage.getItem('shopCache')||'null');if(c){SHOP=c;shopRender()}}catch(e){}SHOPLOADED=true}
+  SHOPQ=SHOPQ.then(()=>call({a:'slist'},2)).then(r=>{shopApply(r);setSync('')}).catch(e=>{setSync('⚠ אין חיבור – מוצגת הרשימה האחרונה')})}
+function shopAdd(){
+  const i=document.getElementById('shopIn');const v=i.value.trim();if(!v)return;
+  i.value='';i.focus();
+  v.split(/[\n,،]+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(name=>{
+    const ex=SHOP.find(x=>normT(x.item)===normT(name));
+    if(ex){if(ex.done)ex.done=false;return}
+    SHOP.push({id:'tmp'+Date.now()+Math.random().toString(36).slice(2,6),item:name,done:false,tmp:true})});
+  shopRender();shopSave();
+  shopCall({a:'sadd',text:v})}
+function shopToggle(id,done){const x=SHOP.find(y=>y.id===id);if(!x)return;x.done=!!done;shopRender();shopSave();shopCall({a:'stoggle',id:id,done:done?'1':'0'})}
+function shopDel(id){const x=SHOP.find(y=>y.id===id);if(!x)return;SHOP=SHOP.filter(y=>y.id!==id);shopRender();shopSave();shopCall({a:'sdel',id:id});
+  toast('נמחק: '+x.item,()=>{shopCall({a:'sadd',text:x.item})})}
+function shopClear(){if(!SHOP.some(x=>x.done))return;const gone=SHOP.filter(x=>x.done).map(x=>x.item);SHOP=SHOP.filter(x=>!x.done);shopRender();shopSave();shopCall({a:'sclear'});
+  toast('נוקו '+gone.length+' מוצרים שנקנו',()=>{shopCall({a:'sadd',text:gone.join(',')})})}
+document.getElementById('shopIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();shopAdd()}});
+// רענון הרשימה מדי פעם (למשל אחרי שמישהו הוסיף ממכשיר אחר)
+setInterval(()=>{if(MODE==='shop'&&document.visibilityState==='visible')shopLoad()},30000);
+document.addEventListener('visibilitychange',()=>{if(MODE==='shop'&&document.visibilityState==='visible')shopLoad()});
+if(KEY){try{const c=JSON.parse(localStorage.getItem('shopCache')||'null');if(c){SHOP=c;shopRender()}}catch(e){}}
+setMode(MODE);
 load();
 // כל דקה: בדיקה מחדש של איחורים (בלי לגעת בשדה שאתה עורך כרגע)
 setInterval(()=>{const a=document.activeElement;if(DATA.length&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a&&a.isContentEditable))render()},60000);
