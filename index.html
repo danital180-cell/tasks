@@ -19,6 +19,18 @@
   .cs .lk{margin-inline-start:auto;display:flex;gap:6px}
   .cs .btn{padding:2px 9px}
   .np{margin:3px 0 0;margin-inline-start:34px;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .upd{margin:10px 34px 0 0}
+  .uh{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 4px}
+  .uform{display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;margin:4px 0 8px}
+  .uform.show{display:block}
+  .uform textarea{min-height:64px;margin:0}
+  .uform .ur{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--mute)}
+  .uform .hint{font-size:12px;color:var(--mute);margin-top:4px}
+  .ui{position:relative;border-inline-start:3px solid var(--line);padding:3px 10px 3px 28px;margin:6px 0;font-size:14px;line-height:1.4}
+  .ui .um{font-size:12px;color:var(--mute)}
+  .ui .ut{white-space:pre-wrap;word-break:break-word}
+  .ui .ufo{color:var(--acc);font-weight:600;font-size:13px;margin-top:2px}
+  .ui .ux{position:absolute;inset-inline-end:2px;top:1px;border:0;background:none;color:var(--mute);font-size:18px;line-height:1;padding:2px 6px;cursor:pointer}
   .more{display:none;margin-top:4px}
   .t.open .more{display:block}.t.open .np{display:none}
   .pill[data-f]{cursor:pointer}.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -96,10 +108,10 @@ function call(params,tries){tries=tries==null?(params&&params.a==='list'?3:1):tr
   return fetch(API+'?'+q.toString()).then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.error);return j})
     .catch(e=>{if(tries>1&&!/unauthor|key|מפתח/i.test(e.message))return new Promise(r=>setTimeout(r,700)).then(()=>call(params,tries-1));throw e})}
 const ST = {open:'פתוח',progress:'בתהליך',done:'בוצע',postponed:'נדחה',cancelled:'בוטל'};
-let FILTER = '', EXP = {}, DATA = [], AREAS = [], CLOSED_OPEN = false, toastTimer = null, QUERY = '', VIEW = 'day';
+let FILTER = '', EXP = {}, DATA = [], AREAS = [], UPD = {}, UFORM = {}, UDRAFT = {}, CLOSED_OPEN = false, toastTimer = null, QUERY = '', VIEW = 'day';
 try{VIEW=localStorage.getItem('tasksView')||'day'}catch(e){}
 function toggleView(){VIEW=VIEW==='day'?'area':'day';try{localStorage.setItem('tasksView',VIEW)}catch(e){}render()}
-function hit(t){if(!QUERY)return true;return [t.title,t.contact,t.owner,t.area,t.note].join(' ').toLowerCase().indexOf(QUERY.toLowerCase())>=0}
+function hit(t){if(!QUERY)return true;return [t.title,t.contact,t.owner,t.area,t.note].concat((UPD[t.id]||[]).map(u=>u.text)).join(' ').toLowerCase().indexOf(QUERY.toLowerCase())>=0}
 function dayLabel(d){if(!d)return'ללא תאריך';const today=new Date().toLocaleDateString('sv-SE'),tm=new Date(Date.now()+864e5).toLocaleDateString('sv-SE');const nm=new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'});return d<today?'⚠ באיחור · '+nm:d===today?'היום · '+nm:d===tm?'מחר · '+nm:nm}
 function togglePrint(){const p=document.getElementById('printPanel');p.classList.toggle('show');if(p.classList.contains('show')&&!document.getElementById('pFrom').value){const n=new Date(),dow=n.getDay(),e=new Date(n.getTime()+(6-dow)*864e5);document.getElementById('pFrom').value=n.toLocaleDateString('sv-SE');document.getElementById('pTo').value=e.toLocaleDateString('sv-SE')}}
 function pLabel(d){return new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}
@@ -113,7 +125,7 @@ function doPrint(){
   const inR=L.filter(t=>day(t)>=from&&day(t)<=to);
   const over=late?L.filter(t=>day(t)&&day(t)<from&&!isCl(t)):[];
   const none=late?L.filter(t=>!day(t)&&!isCl(t)):[];
-  const row=t=>{const m=[];if(t.area&&t.area!=='אחר')m.push(esc(t.area));if(t.contact)m.push('👤 '+esc(t.contact));if(t.owner)m.push('⏳ '+esc(t.owner));if(t.note)m.push(esc(t.note));
+  const row=t=>{const m=[];if(t.area&&t.area!=='אחר')m.push(esc(t.area));if(t.contact)m.push('👤 '+esc(t.contact));if(t.owner)m.push('⏳ '+esc(t.owner));{const lu=(UPD[t.id]||[])[0],nn=lu?lu.text:t.note;if(nn)m.push(esc(nn))}
     return '<div class="pi"><span class="bx'+(t.status==='done'?' dn':'')+'"></span><span class="tm">'+esc(t.time||'')+'</span><span><span class="ti'+(t.status==='done'?' dn':'')+'">'+esc(t.title)+'</span>'+(m.length?'<div class="mt">'+m.join(' · ')+'</div>':'')+'</span></div>'};
   let h='<h1>משימות · '+fmt(from)+' – '+fmt(to)+'</h1><div class="sub">הודפס: '+new Date().toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · '+(inR.length+over.length+none.length)+' משימות</div>';
   if(over.length)h+='<h2>⚠ באיחור</h2>'+over.map(t=>{const r=row(t);return r.replace('<span class="tm">'+esc(t.time||'')+'</span>','<span class="tm">'+fmt(t.due)+'</span>')}).join('');
@@ -130,10 +142,10 @@ function tel(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='97
 // פתיחה מהירה: מציגים מיד את הרשימה האחרונה ששמורה בטלפון, ומרעננים מהשרת ברקע
 function setSync(t){const el=document.getElementById('sync');if(el)el.textContent=t||''}
 function load(){if(!KEY){document.getElementById('stats').textContent='חסר מפתח – פתח את הקישור מהבוט פעם אחת.';return}
-  if(!DATA.length){try{const c=JSON.parse(localStorage.getItem('tasksCache')||'null');if(c&&c.items){DATA=c.items;AREAS=c.areas;render()}}catch(e){}}
+  if(!DATA.length){try{const c=JSON.parse(localStorage.getItem('tasksCache')||'null');if(c&&c.items){DATA=c.items;AREAS=c.areas;UPD=c.updates||{};render()}}catch(e){}}
   setSync('⟳ מתעדכן…');
-  call({a:'list'}).then(r=>{DATA=r.items;AREAS=r.areas;const a=document.activeElement;
-    if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))a.addEventListener('blur',()=>setTimeout(render,50),{once:true});else render();setSync('');try{localStorage.setItem('tasksCache',JSON.stringify({items:r.items,areas:r.areas}))}catch(e){}})
+  call({a:'list'}).then(r=>{DATA=r.items;AREAS=r.areas;UPD=r.updates||{};const a=document.activeElement;
+    if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))a.addEventListener('blur',()=>setTimeout(render,50),{once:true});else render();setSync('');cacheSave()})
   .catch(e=>{setSync('⚠ אין חיבור – מוצגת הרשימה האחרונה');if(!DATA.length)document.getElementById('stats').textContent='שגיאה: '+e.message})}
 function render(){
   const c={done:0,progress:0,open:0,postponed:0,cancelled:0};DATA.forEach(t=>c[t.status]=(c[t.status]||0)+1);
@@ -169,7 +181,7 @@ function render(){
   if(!h&&!(CF&&done.length))h=QUERY?'<p>לא נמצאו משימות עבור "'+esc(QUERY)+'"</p>':'<p>אין משימות פתוחות 🙂</p>';
   if(done.length)h+='<details class="closedbox" id="closedbox"'+(CLOSED_OPEN?' open':'')+' ontoggle="CLOSED_OPEN=this.open"><summary>✅ בוצעו / בוטלו השבוע ('+done.length+') – להצגה ושחזור</summary>'+done.map(card).join('')+'</details>';
   document.getElementById('list').innerHTML=h;
-  document.querySelectorAll('#list textarea').forEach(grow);
+  document.querySelectorAll('#list textarea:not(.utx)').forEach(grow);
   fixHH();
 }
 function setFilter(f){FILTER=FILTER===f?'':f;render()}
@@ -189,7 +201,7 @@ function card(t){
   if(t.contact)m.push('👤 '+esc(t.contact));
   const late=isLate(t);
   if(late)m.push('<span class="late-tag">⚠ באיחור</span>');
-  if(t.weeks>=2&&t.status!=='done')m.push('<span class="stuck">נדחה '+t.weeks+' שבועות</span>');
+  if(t.weeks>=2&&t.status!=='done'&&!(t.due&&String(t.due).slice(0,10)>new Date().toLocaleDateString('sv-SE')))m.push('<span class="stuck">נדחה '+t.weeks+' שבועות</span>');
   const ar=t.area||'אחר';
   let links='';
   if(t.phone){const d=tel(t.phone);links='<span class="lk"><a class="btn" onclick="event.stopPropagation()" href="tel:+'+d+'">📞</a><a class="btn" onclick="event.stopPropagation()" target="_blank" href="https://wa.me/'+d+(t.owner?'?text='+encodeURIComponent('היי, רק מזכיר: '+t.title):'')+'">💬</a></span>'}
@@ -197,14 +209,56 @@ function card(t){
   const tm=tmTxt?'<span class="ctm">'+tmTxt+'</span>':'<span class="ctm no">––</span>';
   const open=EXP[t.id]?' open':'';
   const note=String(t.note||'').trim();
+  const ups=UPD[t.id]||[];
+  const npTxt=ups.length?'🗒 '+(ups.length>1?'('+ups.length+') ':'')+esc(String(ups[0].text).split('\n')[0]):(note?'📝 '+esc(note.split('\n')[0]):'');
   return '<div class="t '+(t.status==='done'||t.status==='cancelled'?t.status:'')+(late?' late':'')+open+'" style="--ac:'+areaColor(ar)+'" id="t_'+t.id+'"><div class="row"><input type="checkbox" '+(t.status==='done'?'checked':'')+' onchange="setSt(\''+t.id+'\',this.checked?\'done\':\'open\')">'+tm+'<div class="ttl" contenteditable="true" title="לחיצה לעריכת השם" onblur="setTitle(\''+t.id+'\',this.innerText)">'+esc(t.title)+'</div><button class="chev" aria-label="פתח/סגור" onclick="tog(\''+t.id+'\')">▾</button></div>'+
    '<div class="cs" onclick="tog(\''+t.id+'\')"><span class="chip">'+esc(ar)+'</span>'+m.join(' · ')+links+'</div>'+
-   (note?'<div class="np" onclick="tog(\''+t.id+'\')">📝 '+esc(note.split('\n')[0])+'</div>':'')+
+   (npTxt?'<div class="np" onclick="tog(\''+t.id+'\')">'+npTxt+'</div>':'')+
    '<div class="more">'+
    '<div class="when">📅 <input type="date" id="d_'+t.id+'" value="'+esc(String(t.due||'').slice(0,10))+'" onchange="setWhen(\''+t.id+'\')"> 🕒 <input type="time" id="h_'+t.id+'" value="'+esc(t.time||'')+'" onchange="setWhen(\''+t.id+'\')"></div>'+
    '<div class="ctl"><select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select>'+'<select onchange="setArea(\''+t.id+'\',this.value)">'+AREAS.map(a=>'<option'+(a===ar?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select><span class="saved" id="s_'+t.id+'"></span></div>'+
-   '<div class="ctl" style="display:block"><textarea placeholder="הערה…" oninput="grow(this)" onchange="setNote(\''+t.id+'\',this.value)">'+esc(t.note)+'</textarea></div></div></div>';
+   updBlock(t,ups)+
+   '<div class="ctl" style="display:block"><textarea placeholder="רקע / הערה קבועה…" oninput="grow(this)" onchange="setNote(\''+t.id+'\',this.value)">'+esc(t.note)+'</textarea></div></div></div>';
 }
+// ---------- יומן עדכונים ----------
+function cacheSave(){try{localStorage.setItem('tasksCache',JSON.stringify({items:DATA,areas:AREAS,updates:UPD}))}catch(e){}}
+function ufmt(at){const d=new Date(at);if(isNaN(d))return'';return d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
+function updRow(u,tid){
+  const fo=u.due?'<div class="ufo">← המשך: '+esc(pLabel(u.due))+(u.time?' · '+esc(u.time):'')+'</div>':'';
+  return '<div class="ui"><button class="ux" aria-label="מחק עדכון" onclick="uDel(\''+tid+'\',\''+u.id+'\')">×</button><div class="um">'+ufmt(u.at)+'</div><div class="ut">'+esc(u.text)+'</div>'+fo+'</div>'}
+function updBlock(t,ups){
+  const id=t.id,dr=UDRAFT[id]||{};
+  return '<div class="upd"><div class="uh"><span>🗒 עדכונים'+(ups.length?' ('+ups.length+')':'')+'</span><button class="btn" onclick="uForm(\''+id+'\')">＋ עדכון</button></div>'+
+   '<div class="uform'+(UFORM[id]?' show':'')+'" id="uf_'+id+'"><textarea class="utx" id="ut_'+id+'" rows="3" maxlength="500" placeholder="מה קרה / סיכום…" oninput="uDraft(\''+id+'\')">'+esc(dr.text||'')+'</textarea>'+
+   '<div class="ur">📅 <input type="date" id="ud_'+id+'" value="'+esc(dr.date||'')+'" onchange="uDraft(\''+id+'\')"> 🕒 <input type="time" id="uh_'+id+'" value="'+esc(dr.time||'')+'" onchange="uDraft(\''+id+'\')"> <button class="btn" onclick="uSave(\''+id+'\')">שמור</button><button class="btn" onclick="uForm(\''+id+'\')">ביטול</button></div>'+
+   '<div class="hint">תאריך ושעה = מתי לחזור לטפל. הם יעדכנו את המשימה ואת היומן. אפשר להשאיר ריק (רק תיעוד).</div></div>'+
+   ups.map(u=>updRow(u,id)).join('')+'</div>'}
+function uDraft(id){UDRAFT[id]={text:document.getElementById('ut_'+id).value,date:document.getElementById('ud_'+id).value,time:document.getElementById('uh_'+id).value}}
+function uForm(id){const f=document.getElementById('uf_'+id);if(!f)return;const on=!f.classList.contains('show');f.classList.toggle('show',on);if(on)UFORM[id]=true;else{delete UFORM[id];delete UDRAFT[id]}if(on){const ta=document.getElementById('ut_'+id);if(ta)ta.focus()}}
+function uSave(id){
+  const t=DATA.find(x=>x.id===id);if(!t)return;
+  const text=document.getElementById('ut_'+id).value.trim(),d=document.getElementById('ud_'+id).value,h=document.getElementById('uh_'+id).value;
+  if(!text){notify('כתוב את העדכון');return}
+  const today=new Date().toLocaleDateString('sv-SE'),due=d||(h?today:'');
+  const tmp={id:'tmp'+Date.now(),at:new Date().toISOString(),due:due,time:due?h:'',text:text};
+  const prev={due:t.due,time:t.time};
+  (UPD[id]=UPD[id]||[]).unshift(tmp);
+  if(due){t.due=due;t.time=h}
+  delete UFORM[id];delete UDRAFT[id];render();cacheSave();
+  call({a:'uadd',id:id,text:text,date:d,time:h}).then(r=>{
+    const i=(UPD[id]||[]).indexOf(tmp);if(i>=0&&r&&r.update)UPD[id][i]=r.update;
+    if(r&&r.ref)t.ref=r.ref;
+    render();cacheSave();
+    notify(r&&r.error?'העדכון נשמר, היומן לא עודכן':(due?'✓ נשמר והמשימה הוזזה ל-'+fmt(due)+(h?' '+h:''):'✓ העדכון נשמר'));
+  }).catch(e=>{
+    UPD[id]=(UPD[id]||[]).filter(x=>x!==tmp);t.due=prev.due;t.time=prev.time;
+    UFORM[id]=true;UDRAFT[id]={text:text,date:d,time:h};render();cacheSave();
+    notify('⚠ העדכון לא נשמר: '+e.message)})}
+function uDel(tid,uid){
+  if(String(uid).indexOf('tmp')===0){notify('העדכון עדיין נשמר, נסה שוב בעוד רגע');return}
+  if(!confirm('למחוק את העדכון?'))return;
+  UPD[tid]=(UPD[tid]||[]).filter(x=>x.id!==uid);render();cacheSave();
+  call({a:'udel',uid:uid}).catch(e=>{notify('⚠ המחיקה לא נשמרה: '+e.message);load()})}
 function grow(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight+2,84)+'px'}
 function save(id,st,note,area,title){const s=document.getElementById('s_'+id);if(s)s.textContent='שומר…';call({a:'update',id:id,status:st,note:note||'',area:area||'',title:title||''}).then(()=>{const s2=document.getElementById('s_'+id);if(s2)s2.textContent='✓ נשמר'}).catch(e=>{const s2=document.getElementById('s_'+id);if(s2)s2.textContent='שגיאה'})}
 function setSt(id,st,noToast){const t=DATA.find(x=>x.id===id);const prev=t.status;if(prev===st)return;t.status=st;save(id,st,t.note);render();
