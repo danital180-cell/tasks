@@ -20,7 +20,7 @@
   .cs .btn{padding:2px 9px}
   .np{margin:3px 0 0;margin-inline-start:34px;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .upd{margin:10px 34px 0 0}
-  .uh{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 4px}
+  .uh{display:flex;align-items:center;justify-content:flex-start;gap:10px;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 4px}
   .uform{display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;margin:4px 0 8px}
   .uform.show{display:block}
   .uform textarea{min-height:64px;margin:0}
@@ -50,7 +50,6 @@
   textarea{width:100%;min-height:84px;margin:6px 0 0;resize:vertical;line-height:1.45}
   .btn{display:inline-block;text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--ink);background:#fff}
   .saved{font-size:12px;color:var(--ok);margin-inline-start:6px}
-  .add{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap} .add #newTitle{flex:1 1 100%}
   .when{display:flex;gap:6px;align-items:center;margin:8px 34px 0 0;font-size:13px;color:var(--mute)}
   .when input{padding:5px 6px}
   .tools{display:flex;gap:6px;margin:4px 0 8px}.tools #q{flex:1;min-width:0}
@@ -88,12 +87,43 @@
   .si .x{flex:none;border:0;background:none;color:var(--mute);font-size:22px;line-height:1;padding:2px 8px;cursor:pointer}
   .shead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 2px;color:var(--mute);font-size:14px;font-weight:600}
   .sempty{color:var(--mute);text-align:center;margin:30px 0}
-  @media (prefers-color-scheme:dark){:root{--bg:#16181b;--card:#1f2226;--ink:#e8e6e1;--mute:#9aa0a6;--line:#30343a}select,textarea,input[type=text],input[type=date],input[type=time],.btn{background:#26292e;color-scheme:dark}}
+  @media (prefers-color-scheme:dark){:root{--bg:#16181b;--card:#1f2226;--ink:#e8e6e1;--mute:#9aa0a6;--line:#30343a}select,textarea,input[type=text],input[type=date],input[type=time],.btn,.qc{background:#26292e;color-scheme:dark}.btn.pri{background:var(--acc)}}
+  /* ---- עיצוב v2: כותרת קומפקטית, טופס הוספה מכווץ, תאריכים מהירים ---- */
+  header{padding:10px 16px 6px}
+  h1{font-size:18px;margin:0 0 6px;display:flex;align-items:baseline;gap:6px}
+  .tabs{margin:0 0 6px}.tabs button{font-size:14px;padding:5px 4px}
+  .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;font-size:12.5px;margin:0 -16px;padding:2px 16px 4px}
+  .stats::-webkit-scrollbar{display:none}
+  .pill{flex:none;white-space:nowrap;padding:2px 10px}
+  .add{margin:10px 0 4px}
+  .addr{display:flex;gap:6px}
+  .addr #newTitle{flex:1 1 auto;min-width:0;font-size:16px;padding:10px 12px}
+  .addx{display:none;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .add.open .addx{display:flex}
+  .addx select{flex:1 1 100%;min-width:0}
+  .dtw{display:inline-flex;align-items:center;gap:4px;font-size:14px;flex:1 1 150px;min-width:0}
+  .dtw input{flex:1;min-width:0;width:100%}
+  .addx .qcs{flex:1 1 100%}
+  .uform .dt{flex-wrap:nowrap}.uform .dt .dtw{flex:1 1 0}
+  .qcs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .qc{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:3px 11px;cursor:pointer}
+  .qc:active{background:var(--acc);border-color:var(--acc);color:#fff}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+  .tools .btn{white-space:nowrap}
+  .t{border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  h2{font-size:14px;font-weight:700;margin:14px 0 2px}
+  h2 .cnt{font-weight:600;font-size:12px;background:var(--line);color:var(--mute);border-radius:99px;padding:0 8px;margin-inline-start:6px}
+  .when{flex-wrap:wrap}
+  .when.qrow{margin-top:6px}
+  .ctl select{flex:1 1 0;min-width:0}
+  .ctl textarea{min-height:56px}
+  .upd .uh .btn{border-color:var(--acc);color:var(--acc);font-weight:700}
+  .uform .qcs{margin:0 0 6px}
 </style></head><body>
-<header><h1>סגירת שבוע – משימות <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
+<header><h1>מערכת ניהול אישי <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
 <main>
-  <div class="add"><input type="text" id="newTitle" placeholder="משימה חדשה…"><select id="newArea"></select><input type="date" id="newDate" title="תאריך (לא חובה)"><input type="time" id="newTime" title="שעה (לא חובה)"><button class="btn" onclick="addNew()">+ הוסף משימה</button></div>
-  <div class="tools"><input type="text" id="q" placeholder="🔍 חיפוש משימה…" oninput="QUERY=this.value.trim();render()"><button class="btn" id="viewBtn" onclick="toggleView()"></button><button class="btn" onclick="togglePrint()">🖨 הדפסה</button></div>
+  <div class="add" id="addBox"><div class="addr"><input type="text" id="newTitle" placeholder="＋ משימה חדשה…" enterkeyhint="done" autocomplete="off"><button class="btn pri" onclick="addNew()">הוסף</button></div><div class="addx"><select id="newArea"></select><span class="dtw">📅 <input type="date" id="newDate" title="תאריך (לא חובה)"></span><span class="dtw">🕒 <input type="time" id="newTime" title="שעה (לא חובה)"></span><div class="qcs"><button class="qc" onclick="qAdd('today')">היום</button><button class="qc" onclick="qAdd('tom')">מחר</button><button class="qc" onclick="qAdd('d2')">בעוד יומיים</button><button class="qc" onclick="qAdd('wk')">בעוד שבוע</button></div></div></div>
+  <div class="tools"><input type="text" id="q" placeholder="🔍 חיפוש משימה…" oninput="QUERY=this.value.trim();render()"><button class="btn" id="viewBtn" onclick="toggleView()"></button><button class="btn" onclick="togglePrint()" aria-label="הדפסה">🖨</button></div>
   <div id="printPanel"><b>דוח משימות להדפסה</b><div class="pr">מתאריך <input type="date" id="pFrom"> עד <input type="date" id="pTo"></div><div class="pr"><label><input type="checkbox" id="pLate" checked> כולל באיחור ובלי תאריך</label><label><input type="checkbox" id="pDone"> כולל בוצעו</label></div><div class="pr"><button class="btn" onclick="doPrint()">🖨 הדפס / שמור PDF</button><button class="btn" onclick="togglePrint()">סגור</button></div></div>
   <div id="list"></div>
   <div id="shop"><div class="sadd"><input type="text" id="shopIn" placeholder="הוסף מוצר… (אפשר כמה, מופרדים בפסיק)" enterkeyhint="done" autocomplete="off"><button class="btn" onclick="shopAdd()">＋</button></div><div id="shopList"></div></div>
@@ -173,7 +203,7 @@ function render(){
   let h='';
   if(VIEW==='day'){
     const groups={};active.forEach(t=>{const d=String(t.due||'').slice(0,10);const k=d||'none';(groups[k]=groups[k]||[]).push(t)});
-    const todayS=new Date().toLocaleDateString('sv-SE');const rank=k=>k==='none'?1:(k<todayS?2:0);Object.keys(groups).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?b.localeCompare(a):a.localeCompare(b))).forEach(k=>{h+='<h2>'+esc(dayLabel(k==='none'?'':k))+'</h2>'+groups[k].map(card).join('')});
+    const todayS=new Date().toLocaleDateString('sv-SE');const rank=k=>k==='none'?1:(k<todayS?2:0);Object.keys(groups).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?b.localeCompare(a):a.localeCompare(b))).forEach(k=>{h+='<h2>'+esc(dayLabel(k==='none'?'':k))+'<span class="cnt">'+groups[k].length+'</span></h2>'+groups[k].map(card).join('')});
   }else{
     AREAS.forEach(a=>{const g=mine.filter(t=>(t.area||'אחר')===a);if(g.length)h+='<h2>'+esc(a)+'</h2>'+g.map(card).join('')});
     if(waiting.length)h+='<h2>⏳ מחכה לאחרים</h2>'+waiting.map(card).join('');
@@ -216,10 +246,20 @@ function card(t){
    (npTxt?'<div class="np" onclick="tog(\''+t.id+'\')">'+npTxt+'</div>':'')+
    '<div class="more">'+
    '<div class="when">📅 <input type="date" id="d_'+t.id+'" value="'+esc(String(t.due||'').slice(0,10))+'" onchange="setWhen(\''+t.id+'\')"> 🕒 <input type="time" id="h_'+t.id+'" value="'+esc(t.time||'')+'" onchange="setWhen(\''+t.id+'\')"></div>'+
-   '<div class="ctl"><select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select>'+'<select onchange="setArea(\''+t.id+'\',this.value)">'+AREAS.map(a=>'<option'+(a===ar?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select><span class="saved" id="s_'+t.id+'"></span></div>'+
+   '<div class="when qrow"><span>דחה ל:</span><span class="qcs"><button class="qc" onclick="qWhen(\''+t.id+'\',\'tom\')">מחר</button><button class="qc" onclick="qWhen(\''+t.id+'\',\'d2\')">בעוד יומיים</button><button class="qc" onclick="qWhen(\''+t.id+'\',\'wk\')">בעוד שבוע</button></span></div>'+
    updBlock(t,ups)+
+   '<div class="ctl"><select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select>'+'<select onchange="setArea(\''+t.id+'\',this.value)">'+AREAS.map(a=>'<option'+(a===ar?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select><span class="saved" id="s_'+t.id+'"></span></div>'+
    '<div class="ctl" style="display:block"><textarea placeholder="רקע / הערה קבועה…" oninput="grow(this)" onchange="setNote(\''+t.id+'\',this.value)">'+esc(t.note)+'</textarea></div></div></div>';
 }
+// ---------- תאריכים מהירים ----------
+function qDate(kind){const n=new Date();let add=0;if(kind==='tom')add=1;else if(kind==='d2')add=2;else if(kind==='wk')add=7;else if(kind==='sun'){const dow=n.getDay();add=dow===0?7:7-dow}
+  return new Date(n.getFullYear(),n.getMonth(),n.getDate()+add,12).toLocaleDateString('sv-SE')}
+function qWhen(id,kind){const d=document.getElementById('d_'+id);if(!d)return;d.value=qDate(kind);setWhen(id)}
+function uq(id,kind){const d=document.getElementById('ud_'+id),h=document.getElementById('uh_'+id);if(kind==='none'){d.value='';h.value=''}else d.value=qDate(kind);uDraft(id)}
+function qAdd(kind){document.getElementById('newDate').value=qDate(kind);addSync()}
+// טופס הוספה מכווץ: האפשרויות (תחום, תאריך, שעה) נפתחות כשמתחילים להקליד
+function addSync(){const b=document.getElementById('addBox');if(!b)return;const on=document.getElementById('newTitle').value.trim()||document.getElementById('newDate').value||document.getElementById('newTime').value||b.contains(document.activeElement);b.classList.toggle('open',!!on)}
+(function(){const b=document.getElementById('addBox');['focusin','focusout','input','change'].forEach(ev=>b.addEventListener(ev,()=>setTimeout(addSync,80)))})();
 // ---------- יומן עדכונים ----------
 function cacheSave(){try{localStorage.setItem('tasksCache',JSON.stringify({items:DATA,areas:AREAS,updates:UPD}))}catch(e){}}
 function ufmt(at){const d=new Date(at);if(isNaN(d))return'';return d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
@@ -228,9 +268,11 @@ function updRow(u,tid){
   return '<div class="ui"><button class="ux" aria-label="מחק עדכון" onclick="uDel(\''+tid+'\',\''+u.id+'\')">×</button><div class="um">'+ufmt(u.at)+'</div><div class="ut">'+esc(u.text)+'</div>'+fo+'</div>'}
 function updBlock(t,ups){
   const id=t.id,dr=UDRAFT[id]||{};
-  return '<div class="upd"><div class="uh"><span>🗒 עדכונים'+(ups.length?' ('+ups.length+')':'')+'</span><button class="btn" onclick="uForm(\''+id+'\')">＋ עדכון</button></div>'+
+  return '<div class="upd"><div class="uh"><button class="btn" onclick="uForm(\''+id+'\')">＋ עדכון</button><span>🗒 עדכונים'+(ups.length?' ('+ups.length+')':'')+'</span></div>'+
    '<div class="uform'+(UFORM[id]?' show':'')+'" id="uf_'+id+'"><textarea class="utx" id="ut_'+id+'" rows="3" maxlength="500" placeholder="מה קרה / סיכום…" oninput="uDraft(\''+id+'\')">'+esc(dr.text||'')+'</textarea>'+
-   '<div class="ur">📅 <input type="date" id="ud_'+id+'" value="'+esc(dr.date||'')+'" onchange="uDraft(\''+id+'\')"> 🕒 <input type="time" id="uh_'+id+'" value="'+esc(dr.time||'')+'" onchange="uDraft(\''+id+'\')"> <button class="btn" onclick="uSave(\''+id+'\')">שמור</button><button class="btn" onclick="uForm(\''+id+'\')">ביטול</button></div>'+
+   '<div class="ur"><span class="qcs"><button class="qc" onclick="uq(\''+id+'\',\'tom\')">מחר</button><button class="qc" onclick="uq(\''+id+'\',\'d2\')">בעוד יומיים</button><button class="qc" onclick="uq(\''+id+'\',\'wk\')">בעוד שבוע</button><button class="qc" onclick="uq(\''+id+'\',\'none\')">ללא</button></span></div>'+
+   '<div class="ur dt"><span class="dtw">📅 <input type="date" id="ud_'+id+'" value="'+esc(dr.date||'')+'" onchange="uDraft(\''+id+'\')"></span><span class="dtw">🕒 <input type="time" id="uh_'+id+'" value="'+esc(dr.time||'')+'" onchange="uDraft(\''+id+'\')"></span></div>'+
+   '<div class="ur"><button class="btn pri" onclick="uSave(\''+id+'\')">שמור עדכון</button><button class="btn" onclick="uForm(\''+id+'\')">ביטול</button></div>'+
    '<div class="hint">תאריך ושעה = מתי לחזור לטפל. הם יעדכנו את המשימה ואת היומן. אפשר להשאיר ריק (רק תיעוד).</div></div>'+
    ups.map(u=>updRow(u,id)).join('')+'</div>'}
 function uDraft(id){UDRAFT[id]={text:document.getElementById('ut_'+id).value,date:document.getElementById('ud_'+id).value,time:document.getElementById('uh_'+id).value}}
@@ -259,7 +301,7 @@ function uDel(tid,uid){
   if(!confirm('למחוק את העדכון?'))return;
   UPD[tid]=(UPD[tid]||[]).filter(x=>x.id!==uid);render();cacheSave();
   call({a:'udel',uid:uid}).catch(e=>{notify('⚠ המחיקה לא נשמרה: '+e.message);load()})}
-function grow(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight+2,84)+'px'}
+function grow(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight+2,56)+'px'}
 function save(id,st,note,area,title){const s=document.getElementById('s_'+id);if(s)s.textContent='שומר…';call({a:'update',id:id,status:st,note:note||'',area:area||'',title:title||''}).then(()=>{const s2=document.getElementById('s_'+id);if(s2)s2.textContent='✓ נשמר'}).catch(e=>{const s2=document.getElementById('s_'+id);if(s2)s2.textContent='שגיאה'})}
 function setSt(id,st,noToast){const t=DATA.find(x=>x.id===id);const prev=t.status;if(prev===st)return;t.status=st;save(id,st,t.note);render();
   if(!noToast&&(st==='done'||st==='cancelled'))toast((st==='done'?'✅ סומן כבוצע: ':'❌ בוטל: ')+t.title,()=>setSt(id,prev,true));}
@@ -278,7 +320,7 @@ function notify(msg){const el=document.getElementById('toast');document.getEleme
 function addNew(){if(ADDING)return;const i=document.getElementById('newTitle');const v=i.value.trim();if(!v)return;
   const dup=DATA.find(t=>t.status!=='done'&&t.status!=='cancelled'&&normT(t.title)===normT(v));
   if(dup){notify('⚠️ כבר קיימת משימה פתוחה בשם הזה – לא נוספה');return}
-  ADDING=true;const a=document.getElementById('newArea').value;const nd=document.getElementById('newDate'),nh=document.getElementById('newTime');call({a:'add',title:v,area:a,date:nd.value,time:nh.value}).then(()=>{i.value='';nd.value='';nh.value='';ADDING=false;load()}).catch(e=>{ADDING=false;document.getElementById('stats').textContent='שגיאה: '+e.message})}
+  ADDING=true;const a=document.getElementById('newArea').value;const nd=document.getElementById('newDate'),nh=document.getElementById('newTime');call({a:'add',title:v,area:a,date:nd.value,time:nh.value}).then(()=>{i.value='';nd.value='';nh.value='';ADDING=false;addSync();load()}).catch(e=>{ADDING=false;document.getElementById('stats').textContent='שגיאה: '+e.message})}
 document.getElementById('newTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNew()}});
 // ---------- רשימת קניות ----------
 let MODE='tasks',SHOP=[],SHOPQ=Promise.resolve(),SHOPLOADED=false;
