@@ -198,13 +198,21 @@ function render(){
   else if(FILTER==='open'||FILTER==='progress'||FILTER==='postponed')active=active.filter(t=>t.status===FILTER);
   else if(CF){active=[];done=done.filter(t=>t.status===FILTER);CLOSED_OPEN=true}
   document.getElementById('viewBtn').textContent=VIEW==='day'?'📅 לפי יום':'🗂 לפי תחום';
-  const waiting=active.filter(t=>t.owner);
-  const mine=active.filter(t=>!t.owner);
+  // משימות באיחור (באדום) תמיד בראש הרשימה, לפני שאר המשימות – בכל תצוגה
+  const lateAll=active.filter(isLate), rest=active.filter(t=>!isLate(t));
+  const waiting=rest.filter(t=>t.owner);
+  const mine=rest.filter(t=>!t.owner);
   let h='';
   if(VIEW==='day'){
-    const groups={};active.forEach(t=>{const d=String(t.due||'').slice(0,10);const k=d||'none';(groups[k]=groups[k]||[]).push(t)});
-    const todayS=new Date().toLocaleDateString('sv-SE');const rank=k=>k==='none'?1:(k<todayS?2:0);Object.keys(groups).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?b.localeCompare(a):a.localeCompare(b))).forEach(k=>{h+='<h2>'+esc(dayLabel(k==='none'?'':k))+'<span class="cnt">'+groups[k].length+'</span></h2>'+groups[k].map(card).join('')});
+    const todayS=new Date().toLocaleDateString('sv-SE');
+    const lateLabel=k=>{const l=dayLabel(k);return l.charAt(0)==='⚠'?l:'⚠ באיחור · '+l};
+    const grp=arr=>{const g={};arr.forEach(t=>{const d=String(t.due||'').slice(0,10);const k=d||'none';(g[k]=g[k]||[]).push(t)});return g};
+    const lg=grp(lateAll);
+    Object.keys(lg).sort((a,b)=>b.localeCompare(a)).forEach(k=>{h+='<h2>'+esc(lateLabel(k))+'<span class="cnt">'+lg[k].length+'</span></h2>'+lg[k].map(card).join('')});
+    const groups=grp(rest);
+    const rank=k=>k==='none'?1:(k<todayS?2:0);Object.keys(groups).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?b.localeCompare(a):a.localeCompare(b))).forEach(k=>{h+='<h2>'+esc(dayLabel(k==='none'?'':k))+'<span class="cnt">'+groups[k].length+'</span></h2>'+groups[k].map(card).join('')});
   }else{
+    if(lateAll.length)h+='<h2>⚠ באיחור<span class="cnt">'+lateAll.length+'</span></h2>'+lateAll.map(card).join('');
     AREAS.forEach(a=>{const g=mine.filter(t=>(t.area||'אחר')===a);if(g.length)h+='<h2>'+esc(a)+'</h2>'+g.map(card).join('')});
     if(waiting.length)h+='<h2>⏳ מחכה לאחרים</h2>'+waiting.map(card).join('');
   }
