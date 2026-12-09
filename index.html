@@ -265,7 +265,7 @@ function card(t){
    '<div class="when">📅 <input type="date" id="d_'+t.id+'" value="'+esc(String(t.due||'').slice(0,10))+'" onchange="setWhen(\''+t.id+'\')"> 🕒 <input type="time" id="h_'+t.id+'" value="'+esc(t.time||'')+'" onchange="setWhen(\''+t.id+'\')"></div>'+
    '<div class="when qrow"><span>דחה ל:</span><span class="qcs"><button class="qc" onclick="qWhen(\''+t.id+'\',\'tom\')">מחר</button><button class="qc" onclick="qWhen(\''+t.id+'\',\'d2\')">בעוד יומיים</button><button class="qc" onclick="qWhen(\''+t.id+'\',\'wk\')">בעוד שבוע</button></span></div>'+
    updBlock(t,ups)+
-   '<div class="ctl"><label class="sl">סטטוס<select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select></label>'+'<label class="sl">תחום<select onchange="setArea(\''+t.id+'\',this.value)">'+AREAS.map(a=>'<option'+(a===ar?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select></label><span class="saved" id="s_'+t.id+'"></span></div>'+
+   '<div class="ctl"><label class="sl">סטטוס<select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select></label>'+'<span class="saved" id="s_'+t.id+'"></span></div>'+
    '<div class="ctl" style="display:block"><textarea placeholder="רקע / הערה קבועה…" oninput="grow(this)" onchange="setNote(\''+t.id+'\',this.value)">'+esc(t.note)+'</textarea></div></div></div>';
 }
 // ---------- תאריכים מהירים ----------
