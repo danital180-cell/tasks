@@ -285,7 +285,7 @@ function updRow(u,tid){
   return '<div class="ui"><button class="ux" aria-label="מחק עדכון" onclick="uDel(\''+tid+'\',\''+u.id+'\')">×</button><div class="um">'+ufmt(u.at)+'</div><div class="ut">'+esc(u.text)+'</div>'+fo+'</div>'}
 function updBlock(t,ups){
   const id=t.id,dr=UDRAFT[id]||{};
-  return '<div class="upd"><div class="uh"><button class="btn" onclick="uForm(\''+id+'\')">＋ עדכון</button><span>🗒 עדכונים'+(ups.length?' ('+ups.length+')':'')+'</span></div>'+
+  return '<div class="upd"><div class="uh"><button class="btn" onclick="uForm(\''+id+'\')">＋ משימת המשך</button><span>'+(ups.length?'🗒 ('+ups.length+')':'')+'</span></div>'+
    '<div class="uform'+(UFORM[id]?' show':'')+'" id="uf_'+id+'"><textarea class="utx" id="ut_'+id+'" rows="3" maxlength="500" placeholder="מה קרה / סיכום…" oninput="uDraft(\''+id+'\')">'+esc(dr.text||'')+'</textarea>'+
    '<div class="ur"><span class="qcs"><button class="qc" onclick="uq(\''+id+'\',\'tom\')">מחר</button><button class="qc" onclick="uq(\''+id+'\',\'d2\')">בעוד יומיים</button><button class="qc" onclick="uq(\''+id+'\',\'wk\')">בעוד שבוע</button><button class="qc" onclick="uq(\''+id+'\',\'none\')">ללא</button></span></div>'+
    '<div class="ur dt"><span class="dtw">📅 <input type="date" id="ud_'+id+'" value="'+esc(dr.date||'')+'" onchange="uDraft(\''+id+'\')"></span><span class="dtw">🕒 <input type="time" id="uh_'+id+'" value="'+esc(dr.time||'')+'" onchange="uDraft(\''+id+'\')"></span></div>'+
