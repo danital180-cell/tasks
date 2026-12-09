@@ -116,7 +116,7 @@
   .when{flex-wrap:wrap}
   .when.qrow{margin-top:6px}
   .ctl select{flex:1 1 0;min-width:0}
-  .ctl textarea{min-height:56px}
+  .ctl textarea{min-height:130px}
   .upd .uh .btn{border-color:var(--acc);color:var(--acc);font-weight:700}
   .uform .qcs{margin:0 0 6px}
   /* ---- תיקונים: תאריך ושעה בשורה אחת, תוויות לרשימות הבחירה ---- */
@@ -322,7 +322,7 @@ function uDel(tid,uid){
   if(!confirm('למחוק את משימת ההמשך?'))return;
   UPD[tid]=(UPD[tid]||[]).filter(x=>x.id!==uid);render();cacheSave();
   call({a:'udel',uid:uid}).catch(e=>{notify('⚠ המחיקה לא נשמרה: '+e.message);load()})}
-function grow(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight+2,56)+'px'}
+function grow(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight+2,130)+'px'}
 function save(id,st,note,area,title){const s=document.getElementById('s_'+id);if(s)s.textContent='שומר…';call({a:'update',id:id,status:st,note:note||'',area:area||'',title:title||''}).then(()=>{const s2=document.getElementById('s_'+id);if(s2)s2.textContent='✓ נשמר'}).catch(e=>{const s2=document.getElementById('s_'+id);if(s2)s2.textContent='שגיאה'})}
 function setSt(id,st,noToast){const t=DATA.find(x=>x.id===id);const prev=t.status;if(prev===st)return;t.status=st;save(id,st,t.note);render();
   if(!noToast&&(st==='done'||st==='cancelled'))toast((st==='done'?'✅ סומן כבוצע: ':'❌ בוטל: ')+t.title,()=>setSt(id,prev,true));}
