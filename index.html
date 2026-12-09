@@ -129,7 +129,7 @@
   .chipsel{position:relative;cursor:pointer}
   .chipsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px;cursor:pointer}
 </style></head><body>
-<header><h1>מערכת ניהול אישי <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
+<header><h1>מערכת ניהול אישי - דניאל טרבלסי <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
 <main>
   <div class="add" id="addBox"><div class="addr"><input type="text" id="newTitle" placeholder="＋ משימה חדשה…" enterkeyhint="done" autocomplete="off"><button class="btn pri" onclick="addNew()">הוסף</button></div><div class="addx"><select id="newArea"></select><span class="dtw">📅 <input type="date" id="newDate" title="תאריך (לא חובה)"></span><span class="dtw">🕒 <input type="time" id="newTime" title="שעה (לא חובה)"></span><div class="qcs"><button class="qc" onclick="qAdd('today')">היום</button><button class="qc" onclick="qAdd('tom')">מחר</button><button class="qc" onclick="qAdd('d2')">בעוד יומיים</button><button class="qc" onclick="qAdd('wk')">בעוד שבוע</button></div></div></div>
   <div class="tools"><input type="text" id="q" placeholder="🔍 חיפוש משימה…" oninput="QUERY=this.value.trim();render()"><button class="btn" id="viewBtn" onclick="toggleView()"></button><button class="btn" onclick="togglePrint()" aria-label="הדפסה">🖨</button></div>
@@ -282,14 +282,14 @@ function cacheSave(){try{localStorage.setItem('tasksCache',JSON.stringify({items
 function ufmt(at){const d=new Date(at);if(isNaN(d))return'';return d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
 function updRow(u,tid){
   const fo=u.due?'<div class="ufo">← המשך: '+esc(pLabel(u.due))+(u.time?' · '+esc(u.time):'')+'</div>':'';
-  return '<div class="ui"><button class="ux" aria-label="מחק עדכון" onclick="uDel(\''+tid+'\',\''+u.id+'\')">×</button><div class="um">'+ufmt(u.at)+'</div><div class="ut">'+esc(u.text)+'</div>'+fo+'</div>'}
+  return '<div class="ui"><button class="ux" aria-label="מחק משימת המשך" onclick="uDel(\''+tid+'\',\''+u.id+'\')">×</button><div class="um">'+ufmt(u.at)+'</div><div class="ut">'+esc(u.text)+'</div>'+fo+'</div>'}
 function updBlock(t,ups){
   const id=t.id,dr=UDRAFT[id]||{};
   return '<div class="upd"><div class="uh"><button class="btn" onclick="uForm(\''+id+'\')">＋ משימת המשך</button><span>'+(ups.length?'🗒 ('+ups.length+')':'')+'</span></div>'+
    '<div class="uform'+(UFORM[id]?' show':'')+'" id="uf_'+id+'"><textarea class="utx" id="ut_'+id+'" rows="3" maxlength="500" placeholder="מה קרה / סיכום…" oninput="uDraft(\''+id+'\')">'+esc(dr.text||'')+'</textarea>'+
    '<div class="ur"><span class="qcs"><button class="qc" onclick="uq(\''+id+'\',\'tom\')">מחר</button><button class="qc" onclick="uq(\''+id+'\',\'d2\')">בעוד יומיים</button><button class="qc" onclick="uq(\''+id+'\',\'wk\')">בעוד שבוע</button><button class="qc" onclick="uq(\''+id+'\',\'none\')">ללא</button></span></div>'+
    '<div class="ur dt"><span class="dtw">📅 <input type="date" id="ud_'+id+'" value="'+esc(dr.date||'')+'" onchange="uDraft(\''+id+'\')"></span><span class="dtw">🕒 <input type="time" id="uh_'+id+'" value="'+esc(dr.time||'')+'" onchange="uDraft(\''+id+'\')"></span></div>'+
-   '<div class="ur"><button class="btn pri" onclick="uSave(\''+id+'\')">שמור עדכון</button><button class="btn" onclick="uForm(\''+id+'\')">ביטול</button></div>'+
+   '<div class="ur"><button class="btn pri" onclick="uSave(\''+id+'\')">שמור משימת המשך</button><button class="btn" onclick="uForm(\''+id+'\')">ביטול</button></div>'+
    '<div class="hint">תאריך ושעה = מתי לחזור לטפל. הם יעדכנו את המשימה ואת היומן. אפשר להשאיר ריק (רק תיעוד).</div></div>'+
    ups.map(u=>updRow(u,id)).join('')+'</div>'}
 function uDraft(id){UDRAFT[id]={text:document.getElementById('ut_'+id).value,date:document.getElementById('ud_'+id).value,time:document.getElementById('uh_'+id).value}}
@@ -297,7 +297,7 @@ function uForm(id){const f=document.getElementById('uf_'+id);if(!f)return;const 
 function uSave(id){
   const t=DATA.find(x=>x.id===id);if(!t)return;
   const text=document.getElementById('ut_'+id).value.trim(),d=document.getElementById('ud_'+id).value,h=document.getElementById('uh_'+id).value;
-  if(!text){notify('כתוב את העדכון');return}
+  if(!text){notify('כתוב את משימת ההמשך');return}
   const today=new Date().toLocaleDateString('sv-SE'),due=d||(h?today:'');
   const tmp={id:'tmp'+Date.now(),at:new Date().toISOString(),due:due,time:due?h:'',text:text};
   const prev={due:t.due,time:t.time};
@@ -308,14 +308,14 @@ function uSave(id){
     const i=(UPD[id]||[]).indexOf(tmp);if(i>=0&&r&&r.update)UPD[id][i]=r.update;
     if(r&&r.ref)t.ref=r.ref;
     render();cacheSave();
-    notify(r&&r.error?'העדכון נשמר, היומן לא עודכן':(due?'✓ נשמר והמשימה הוזזה ל-'+fmt(due)+(h?' '+h:''):'✓ העדכון נשמר'));
+    notify(r&&r.error?'משימת ההמשך נשמרה, היומן לא עודכן':(due?'✓ נשמר והמשימה הוזזה ל-'+fmt(due)+(h?' '+h:''):'✓ משימת ההמשך נשמרה'));
   }).catch(e=>{
     UPD[id]=(UPD[id]||[]).filter(x=>x!==tmp);t.due=prev.due;t.time=prev.time;
     UFORM[id]=true;UDRAFT[id]={text:text,date:d,time:h};render();cacheSave();
-    notify('⚠ העדכון לא נשמר: '+e.message)})}
+    notify('⚠ משימת ההמשך לא נשמרה: '+e.message)})}
 function uDel(tid,uid){
-  if(String(uid).indexOf('tmp')===0){notify('העדכון עדיין נשמר, נסה שוב בעוד רגע');return}
-  if(!confirm('למחוק את העדכון?'))return;
+  if(String(uid).indexOf('tmp')===0){notify('משימת ההמשך עדיין נשמרת, נסה שוב בעוד רגע');return}
+  if(!confirm('למחוק את משימת ההמשך?'))return;
   UPD[tid]=(UPD[tid]||[]).filter(x=>x.id!==uid);render();cacheSave();
   call({a:'udel',uid:uid}).catch(e=>{notify('⚠ המחיקה לא נשמרה: '+e.message);load()})}
 function grow(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight+2,56)+'px'}
