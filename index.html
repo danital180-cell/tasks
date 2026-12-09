@@ -119,6 +119,12 @@
   .ctl textarea{min-height:56px}
   .upd .uh .btn{border-color:var(--acc);color:var(--acc);font-weight:700}
   .uform .qcs{margin:0 0 6px}
+  /* ---- תיקונים: תאריך ושעה בשורה אחת, תוויות לרשימות הבחירה ---- */
+  .when:not(.qrow){flex-wrap:nowrap}
+  .when:not(.qrow) input{flex:1 1 0;min-width:0;width:100%;font-size:13px}
+  .ctl{align-items:flex-end}
+  .sl{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mute)}
+  .sl select{width:100%}
 </style></head><body>
 <header><h1>מערכת ניהול אישי <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
 <main>
@@ -231,7 +237,7 @@ function isLate(t){if(!t.due||t.status==='done'||t.status==='cancelled')return f
   if(!t.time)return false;return t.time<now.toTimeString().slice(0,5)}
 const AC={'הרצל בוטיק':'#2f5bd3','פסגות העמק':'#1a7f4b','סכנין':'#d9480f','טאבונוצי':'#c28a00','RETAIN':'#7c3aed','אישי':'#d6336c','אחר':'#8a8f94'};
 function areaColor(a){a=a||'אחר';if(AC[a])return AC[a];let h=0;for(const ch of a)h=(h*31+ch.charCodeAt(0))%360;return 'hsl('+h+',55%,42%)'}
-function tog(id){const el=document.getElementById('t_'+id);if(!el)return;el.classList.toggle('open');EXP[id]=el.classList.contains('open');if(EXP[id]){const ta=el.querySelector('textarea');if(ta)grow(ta)}}
+function tog(id){const el=document.getElementById('t_'+id);if(!el)return;el.classList.toggle('open');EXP[id]=el.classList.contains('open');if(EXP[id]){const ta=el.querySelector('textarea:not(.utx)');if(ta)grow(ta)}}
 function card(t){
   const opts=Object.keys(ST).map(s=>'<option value="'+s+'"'+(s===t.status?' selected':'')+'>'+ST[s]+'</option>').join('');
   const m=[];
@@ -256,7 +262,7 @@ function card(t){
    '<div class="when">📅 <input type="date" id="d_'+t.id+'" value="'+esc(String(t.due||'').slice(0,10))+'" onchange="setWhen(\''+t.id+'\')"> 🕒 <input type="time" id="h_'+t.id+'" value="'+esc(t.time||'')+'" onchange="setWhen(\''+t.id+'\')"></div>'+
    '<div class="when qrow"><span>דחה ל:</span><span class="qcs"><button class="qc" onclick="qWhen(\''+t.id+'\',\'tom\')">מחר</button><button class="qc" onclick="qWhen(\''+t.id+'\',\'d2\')">בעוד יומיים</button><button class="qc" onclick="qWhen(\''+t.id+'\',\'wk\')">בעוד שבוע</button></span></div>'+
    updBlock(t,ups)+
-   '<div class="ctl"><select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select>'+'<select onchange="setArea(\''+t.id+'\',this.value)">'+AREAS.map(a=>'<option'+(a===ar?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select><span class="saved" id="s_'+t.id+'"></span></div>'+
+   '<div class="ctl"><label class="sl">סטטוס<select onchange="setSt(\''+t.id+'\',this.value)">'+opts+'</select></label>'+'<label class="sl">תחום<select onchange="setArea(\''+t.id+'\',this.value)">'+AREAS.map(a=>'<option'+(a===ar?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select></label><span class="saved" id="s_'+t.id+'"></span></div>'+
    '<div class="ctl" style="display:block"><textarea placeholder="רקע / הערה קבועה…" oninput="grow(this)" onchange="setNote(\''+t.id+'\',this.value)">'+esc(t.note)+'</textarea></div></div></div>';
 }
 // ---------- תאריכים מהירים ----------
