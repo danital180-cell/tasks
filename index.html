@@ -160,9 +160,13 @@
   .srow.end{justify-content:flex-end}
   .cer{display:flex;gap:6px;align-items:center;margin:8px 0}.cer input{flex:1;min-width:0;font-size:16px;padding:8px 10px}.cer .btn{padding:6px 10px}.cer .ci{flex:none;width:22px;text-align:center}
   .sbox .hint{font-size:12px;color:var(--mute)}
+  #keyBox{display:none;background:#fff;border:1px solid #e3b341;border-radius:12px;padding:14px;margin:10px 0}
+  #keyBox.show{display:block} #keyBox b{display:block;margin-bottom:6px} #keyBox .kr{display:flex;gap:8px;margin-top:8px}
+  #keyBox input{flex:1;min-width:0;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px} #keyBox .ke{color:#b42318;font-size:13px;margin-top:6px}
 </style></head><body>
 <header><h1>מערכת ניהול אישי - דניאל טרבלסי <span id="sync" class="syncmsg"></span></h1><div class="tabs"><button id="tabT" onclick="setMode('tasks')">📋 משימות</button><button id="tabS" onclick="setMode('shop')">🛒 קניות <span id="shopCnt"></span></button></div><div class="stats" id="stats">טוען…</div></header>
 <main>
+  <div id="keyBox"><b>🔑 צריך לחבר את הדף פעם אחת</b><div class="hint">הדבק כאן את הקישור שהבוט שלח לך (או רק את המפתח), ולחץ חבר. מעכשיו המפתח נשמר בכמה מקומות בטלפון.</div><div class="kr"><input type="text" id="keyIn" placeholder="הדבק כאן את הקישור מהבוט" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="btn pri" onclick="keyFromBox()">חבר</button></div><div class="ke" id="keyErr"></div></div>
   <div class="add" id="addBox"><div class="addr"><input type="text" id="newTitle" placeholder="＋ משימה חדשה…" enterkeyhint="done" autocomplete="off"><button class="btn pri" onclick="addNew()">הוסף</button></div><div class="addx"><select id="newArea"></select><span class="dtw">📅 <input type="date" id="newDate" title="תאריך (לא חובה)"></span><span class="dtw">🕒 <input type="time" id="newTime" title="שעה (לא חובה)"></span><div class="qcs"><button class="qc" onclick="qAdd('today')">היום</button><button class="qc" onclick="qAdd('tom')">מחר</button><button class="qc" onclick="qAdd('d2')">בעוד יומיים</button><button class="qc" onclick="qAdd('wk')">בעוד שבוע</button></div></div></div>
   <div class="tools"><input type="text" id="q" placeholder="🔍 חיפוש משימה…" oninput="QUERY=this.value.trim();render()"><button class="btn" id="viewBtn" onclick="toggleView()"></button><button class="btn" onclick="togglePrint()" aria-label="הדפסה">🖨</button></div>
   <div id="printPanel"><b>דוח משימות להדפסה</b><div class="pr">מתאריך <input type="date" id="pFrom"> עד <input type="date" id="pTo"></div><div class="pr"><label><input type="checkbox" id="pLate" checked> כולל באיחור ובלי תאריך</label><label><input type="checkbox" id="pDone"> כולל בוצעו</label></div><div class="pr"><button class="btn" onclick="doPrint()">🖨 הדפס / שמור PDF</button><button class="btn" onclick="togglePrint()">סגור</button></div></div>
@@ -174,8 +178,36 @@
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">ביטול</button></div>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycby8A_4S3TNPXf2k9KaPTbtNFkhbkFxRSf9DvXDZD2XwkDgrlHAqqiUg5DziixBNEa9t4Q/exec';
-function getKey(){const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){try{localStorage.setItem('tasksKey',m[1])}catch(e){}return m[1]}try{return localStorage.getItem('tasksKey')||''}catch(e){return''}}
-const KEY = getKey();
+// המפתח נשמר בכמה מקומות בטלפון (localStorage, IndexedDB, Cache Storage) ומשוחזר מכל אחד מהם,
+// ומבקשים מהדפדפן לא למחוק את נתוני האתר (storage.persist). אם בכל זאת הכל נמחק – מופיעה תיבה להדבקת הקישור מהבוט.
+const KEYRE=/^[A-Za-z0-9]{8,}$/;
+function keyFromHash(){const m=location.hash.match(/k=([A-Za-z0-9]+)/);return m?m[1]:''}
+function keyLS(){try{return localStorage.getItem('tasksKey')||''}catch(e){return''}}
+function keyDB(){return new Promise(res=>{try{const r=indexedDB.open('tasksKeyDB',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{try{const g=r.result.transaction('kv','readonly').objectStore('kv').get('k');g.onsuccess=()=>res(g.result||'');g.onerror=()=>res('')}catch(e){res('')}};r.onerror=()=>res('')}catch(e){res('')}})}
+function keyDBSet(k){try{const r=indexedDB.open('tasksKeyDB',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{try{r.result.transaction('kv','readwrite').objectStore('kv').put(k,'k')}catch(e){}}}catch(e){}}
+const KEYCACHE='tasksKey-v1',KEYURL='./__tasks_key__';
+function keyCache(){try{if(!window.caches)return Promise.resolve('');return caches.open(KEYCACHE).then(c=>c.match(KEYURL)).then(r=>r?r.text():'').catch(()=>'')}catch(e){return Promise.resolve('')}}
+function keyCacheSet(k){try{if(window.caches)caches.open(KEYCACHE).then(c=>c.put(KEYURL,new Response(k))).catch(()=>{})}catch(e){}}
+function keyInUrl(k){try{if(keyFromHash()!==k)history.replaceState(null,'',location.pathname+location.search+'#k='+k)}catch(e){}}
+function keySaveAll(k){if(!KEYRE.test(k))return;try{localStorage.setItem('tasksKey',k)}catch(e){}keyDBSet(k);keyCacheSet(k);keyInUrl(k);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}}
+function getKey(){const h=keyFromHash();if(KEYRE.test(h))return h;const l=keyLS();return KEYRE.test(l)?l:''}
+let KEY = getKey();
+if(KEY)keySaveAll(KEY);
+// בהדפסה לא מראים את המפתח בכתובת
+window.addEventListener('beforeprint',()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}});
+window.addEventListener('afterprint',()=>{if(KEY)keyInUrl(KEY)});
+function keyBox(show,err){const b=document.getElementById('keyBox');if(!b)return;b.classList.toggle('show',!!show);document.getElementById('keyErr').textContent=err||'';
+  if(show){const st=document.getElementById('stats');if(st)st.textContent='';setSync('')}}
+function keyUse(k){KEY=k;keySaveAll(k);keyBox(false);SHOPLOADED=false;if(shopReadCache())shopRender();load();if(MODE==='shop')shopLoad()}
+function keyFromBox(){const v=(document.getElementById('keyIn').value||'').trim();const m=v.match(/k=([A-Za-z0-9]+)/);const k=m?m[1]:v;
+  if(!KEYRE.test(k)){keyBox(true,'לא זיהיתי מפתח. הדבק את כל הקישור מהבוט.');return}
+  document.getElementById('keyErr').textContent='בודק…';
+  fetch(API+'?'+new URLSearchParams({p:'api',k:k,a:'list'}).toString()).then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.error);document.getElementById('keyIn').value='';keyUse(k)})
+  .catch(e=>keyBox(true,/denied|unauthor|key|מפתח/i.test(e.message)?'המפתח לא נכון. הדבק את הקישור האחרון מהבוט.':'אין חיבור כרגע, נסה שוב: '+e.message))}
+// אם המפתח לא נמצא מיד – מחפשים אותו בשאר המקומות בטלפון
+function keyRecover(){return Promise.all([keyDB(),keyCache()]).then(([a,b])=>{const k=KEYRE.test(a)?a:(KEYRE.test(b)?b:'');if(k){keyUse(k);return true}keyBox(true);return false})}
 function call(params,tries){tries=tries==null?(params&&params.a==='list'?3:1):tries;const q=new URLSearchParams(Object.assign({p:'api',k:KEY},params));
   return fetch(API+'?'+q.toString()).then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.error);return j})
     .catch(e=>{if(tries>1&&!/unauthor|key|מפתח/i.test(e.message))return new Promise(r=>setTimeout(r,700)).then(()=>call(params,tries-1));throw e})}
@@ -213,12 +245,12 @@ function fmt(d){if(!d)return'';const x=new Date(d);return isNaN(x)?d:x.toLocaleD
 function tel(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d}
 // פתיחה מהירה: מציגים מיד את הרשימה האחרונה ששמורה בטלפון, ומרעננים מהשרת ברקע
 function setSync(t){const el=document.getElementById('sync');if(el)el.textContent=t||''}
-function load(){if(!KEY){document.getElementById('stats').textContent='חסר מפתח – פתח את הקישור מהבוט פעם אחת.';return}
+function load(){if(!KEY){keyBox(true);return}
   if(!DATA.length){try{const c=JSON.parse(localStorage.getItem('tasksCache')||'null');if(c&&c.items){DATA=c.items;AREAS=c.areas;UPD=c.updates||{};render()}}catch(e){}}
   setSync('⟳ מתעדכן…');
   call({a:'list'}).then(r=>{DATA=r.items;AREAS=r.areas;UPD=r.updates||{};const a=document.activeElement;
     if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))a.addEventListener('blur',()=>setTimeout(render,50),{once:true});else render();setSync('');cacheSave()})
-  .catch(e=>{setSync('⚠ אין חיבור – מוצגת הרשימה האחרונה');if(!DATA.length)document.getElementById('stats').textContent='שגיאה: '+e.message})}
+  .catch(e=>{if(/denied|unauthor/i.test(e.message)){keyBox(true,'המפתח ששמור בטלפון לא עובד. הדבק את הקישור האחרון מהבוט.');return}setSync('⚠ אין חיבור – מוצגת הרשימה האחרונה');if(!DATA.length)document.getElementById('stats').textContent='שגיאה: '+e.message})}
 function render(){
   const c={done:0,progress:0,open:0,postponed:0,cancelled:0};DATA.forEach(t=>c[t.status]=(c[t.status]||0)+1);
   const nLate=DATA.filter(isLate).length;
@@ -527,7 +559,7 @@ setInterval(()=>{if(MODE==='shop'&&document.visibilityState==='visible'&&!DRAG)s
 document.addEventListener('visibilitychange',()=>{if(MODE==='shop'&&document.visibilityState==='visible')shopLoad()});
 if(KEY){if(shopReadCache())shopRender()}
 setMode(MODE);
-load();
+if(KEY)load();else keyRecover();
 // כל דקה: בדיקה מחדש של איחורים (בלי לגעת בשדה שאתה עורך כרגע)
 setInterval(()=>{const a=document.activeElement;if(DATA.length&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a&&a.isContentEditable))render()},60000);
 </script></body></html>
