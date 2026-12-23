@@ -1,6 +1,6 @@
 // Daniel Assistant — משימות + דוח שבועי (קובץ רביעי באותו פרויקט Apps Script)
 // עדכון 17.12.2026 (סבב 2): תאריכי יעד משיחות, איש קשר ותחום לפי טלפון, איחוד רק לאותו טלפון, סינון אירועי יומן חוזרים/אוטומטיים
-// עדכון 23.12.2026: אירועי יומן נכנסים ומוצגים בדף עד שנה קדימה (הבוט והדוח השבועי נשארים עם 7 הימים הקרובים)
+// עדכון 23.12.2026: אירועי יומן נכנסים ומוצגים בדף עד שנה קדימה וגם בתשובת הבוט ל"מה המשימות שלי" (סיכומי הבוקר/ערב והדוח השבועי נשארים עם 7 הימים הקרובים)
 // המשימות נשמרות בגיליון גוגל "משימות – העוזר האישי" (נוצר אוטומטית בדרייב).
 // דף הסימון: כתובת ה-Web App + ?p=tasks&k=<TASKS_KEY>  (המפתח נוצר אוטומטית ונשמר במאפייני הסקריפט)
 
@@ -289,7 +289,9 @@ function listTasks_(p) {
   p = p || {};
   syncFromCalendar_();
   const q = String(p.query || '').trim();
-  let list = tasksAll_().filter(function (t) { return ['open', 'progress', 'postponed'].indexOf(t.status) >= 0 && !farCalendar_(t, todayYmd_()); });
+  // שאלה ישירה לבוט מגיעה תמיד עם query (גם ריק) → הכול, עד שנה קדימה. סיכומי בוקר/ערב באים בלי query → בלי אירועי יומן רחוקים.
+  const asked = p.query !== undefined, today = todayYmd_();
+  let list = tasksAll_().filter(function (t) { return ['open', 'progress', 'postponed'].indexOf(t.status) >= 0 && (asked || !farCalendar_(t, today)); });
   if (q) list = list.filter(function (t) { return (t.contact + ' ' + t.owner + ' ' + t.title + ' ' + t.area).indexOf(q) >= 0; });
   // מיון לפי תאריך ושעה (בלי תאריך – בסוף), כדי שה-30 שמוצגות יהיו המוקדמות ביותר
   list.sort(function (a, b) {
@@ -298,8 +300,21 @@ function listTasks_(p) {
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
   // limit: ברירת מחדל 30 (תצוגה בוואטסאפ). בדיקות פנימיות מבקשות מספר גדול יותר.
-  const limit = Math.max(1, Math.min(Number(p.limit) || 30, 500));
+  // שאלה ישירה: כמה שנכנס בהודעת וואטסאפ אחת (עד 4000 תווים). מה שלא נכנס נספר ב-total, והבוט כותב "…ועוד N" עם קישור לדף.
+  const limit = asked && !p.limit ? fitWhatsApp_(list) : Math.max(1, Math.min(Number(p.limit) || 30, 500));
   return { items: list.slice(0, limit), total: list.length, url: tasksPageUrl_(p.base) };
+}
+
+// כמה משימות מתחילת הרשימה נכנסות בהודעה אחת, לפי אורך השורה שהבוט כותב לכל משימה
+function fitWhatsApp_(list) {
+  let left = 3500, n = 0;
+  while (n < list.length) {
+    const t = list[n];
+    left -= String(t.title).length + (t.contact ? String(t.contact).length + 6 : 0) + (t.owner ? String(t.owner).length + 3 : 0) + 34;
+    if (left < 0) break;
+    n++;
+  }
+  return Math.max(1, n);
 }
 
 // סימון משימה כבוצעה מהוואטסאפ ("סיימתי עם הספק"): מחפש במשימות הפתוחות
@@ -307,7 +322,7 @@ function doneTask_(p) {
   p = p || {};
   const words = String(p.query || '').trim().split(/\s+/).filter(function (w) { return w.length > 1; });
   if (!words.length) return { matches: [] };
-  const open = listTasks_({ limit: 500 }).items;
+  const open = listTasks_({ query: '', limit: 500 }).items;
   const hit = open.filter(function (t) {
     const hay = t.title + ' ' + t.contact + ' ' + t.owner;
     return words.every(function (w) { return hay.indexOf(w) >= 0; });
@@ -1142,7 +1157,7 @@ function skipCalendarEvent_(ev, summary) {
   return false;
 }
 
-/* תיקון 20.12.2026: משימה מהיומן שהתאריך שלה עבר נסגרת לבד (רק סטטוס פתוח, היומן עצמו לא משתנה). אירוע רחוק מ-7 ימים לא מוצג ברשימה של הבוט ולא נספר בדוח השבועי; בדף הוא כן מוצג (23.12.2026). */ function todayYmd_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd'); } function closePastCalendar_(today) { const now = new Date().toISOString(); tasksAll_().forEach(function (t) { if (t.source !== 'calendar' || t.status !== 'open') return; const due = String(t.due || '').slice(0, 10); if (!due || due >= today) return; t.status = 'done'; t.doneAt = now; t.updated = now; t.note = (t.note ? t.note + '\n' : '') + '(נסגר אוטומטית: מועד האירוע ' + due.split('-').reverse().join('.') + ' עבר)'; taskWrite_(t); }); } function farCalendar_(t, today) { if (t.source !== 'calendar') return false; const due = String(t.due || '').slice(0, 10); return !!due && ymdDaysBetween_(today, due) > 7; } function authorizeCalendar() {
+/* תיקון 20.12.2026: משימה מהיומן שהתאריך שלה עבר נסגרת לבד (רק סטטוס פתוח, היומן עצמו לא משתנה). אירוע רחוק מ-7 ימים לא נכנס לסיכומי הבוקר/ערב ולדוח השבועי; בדף ובשאלה לבוט הוא כן מוצג (23.12.2026). */ function todayYmd_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd'); } function closePastCalendar_(today) { const now = new Date().toISOString(); tasksAll_().forEach(function (t) { if (t.source !== 'calendar' || t.status !== 'open') return; const due = String(t.due || '').slice(0, 10); if (!due || due >= today) return; t.status = 'done'; t.doneAt = now; t.updated = now; t.note = (t.note ? t.note + '\n' : '') + '(נסגר אוטומטית: מועד האירוע ' + due.split('-').reverse().join('.') + ' עבר)'; taskWrite_(t); }); } function farCalendar_(t, today) { if (t.source !== 'calendar') return false; const due = String(t.due || '').slice(0, 10); return !!due && ymdDaysBetween_(today, due) > 7; } function authorizeCalendar() {
   Logger.log('יומן: ' + Calendar.Calendars.get(TASKS_CALENDAR_ID).summary);
 }
 

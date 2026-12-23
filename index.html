@@ -216,7 +216,9 @@ let FILTER = '', EXP = {}, DATA = [], AREAS = [], UPD = {}, UFORM = {}, UDRAFT =
 try{VIEW=localStorage.getItem('tasksView')||'day'}catch(e){}
 function toggleView(){VIEW=VIEW==='day'?'area':'day';try{localStorage.setItem('tasksView',VIEW)}catch(e){}render()}
 function hit(t){if(!QUERY)return true;return [t.title,t.contact,t.owner,t.area,t.note].concat((UPD[t.id]||[]).map(u=>u.text)).join(' ').toLowerCase().indexOf(QUERY.toLowerCase())>=0}
-function dayLabel(d){if(!d)return'ללא תאריך';const today=new Date().toLocaleDateString('sv-SE'),tm=new Date(Date.now()+864e5).toLocaleDateString('sv-SE');const nm=new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'});return d<today?'⚠ באיחור · '+nm:d===today?'היום · '+nm:d===tm?'מחר · '+nm:nm}
+function dayLabel(d){if(!d)return'ללא תאריך';const today=new Date().toLocaleDateString('sv-SE'),tm=new Date(Date.now()+864e5).toLocaleDateString('sv-SE');const nm=new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'});return d<today?'⚠ באיחור · '+nm:d===today?'היום · '+nm:d===tm?'מחר · '+nm:d>farDay()?new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):nm}
+// מעבר לשבוע הקרוב: מוצג אחרי הקרובות ואחרי המשימות בלי תאריך, עם שם החודש והשנה
+function farDay(){return new Date(Date.now()+7*864e5).toLocaleDateString('sv-SE')}
 function togglePrint(){const p=document.getElementById('printPanel');p.classList.toggle('show');if(p.classList.contains('show')&&!document.getElementById('pFrom').value){const n=new Date(),dow=n.getDay(),e=new Date(n.getTime()+(6-dow)*864e5);document.getElementById('pFrom').value=n.toLocaleDateString('sv-SE');document.getElementById('pTo').value=e.toLocaleDateString('sv-SE')}}
 function pLabel(d){return new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}
 function doPrint(){
@@ -284,7 +286,7 @@ function render(){
     const lg=grp(lateAll);
     Object.keys(lg).sort((a,b)=>b.localeCompare(a)).forEach(k=>{h+='<h2>'+esc(lateLabel(k))+'<span class="cnt">'+lg[k].length+'</span></h2>'+lg[k].map(card).join('')});
     const groups=grp(rest);
-    const rank=k=>k==='none'?1:(k<todayS?2:0);Object.keys(groups).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?b.localeCompare(a):a.localeCompare(b))).forEach(k=>{h+='<h2>'+esc(dayLabel(k==='none'?'':k))+'<span class="cnt">'+groups[k].length+'</span></h2>'+groups[k].map(card).join('')});
+    const farS=farDay();const rank=k=>k==='none'?1:(k<todayS?3:k>farS?2:0);Object.keys(groups).sort((a,b)=>rank(a)-rank(b)||(rank(a)===3?b.localeCompare(a):a.localeCompare(b))).forEach(k=>{h+='<h2>'+esc(dayLabel(k==='none'?'':k))+'<span class="cnt">'+groups[k].length+'</span></h2>'+groups[k].map(card).join('')});
   }else{
     if(lateAll.length)h+='<h2>⚠ באיחור<span class="cnt">'+lateAll.length+'</span></h2>'+lateAll.map(card).join('');
     AREAS.forEach(a=>{const g=mine.filter(t=>(t.area||'אחר')===a);if(g.length)h+='<h2>'+esc(a)+'</h2>'+g.map(card).join('')});
