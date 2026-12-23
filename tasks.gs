@@ -1,5 +1,6 @@
 // Daniel Assistant — משימות + דוח שבועי (קובץ רביעי באותו פרויקט Apps Script)
 // עדכון 17.12.2026 (סבב 2): תאריכי יעד משיחות, איש קשר ותחום לפי טלפון, איחוד רק לאותו טלפון, סינון אירועי יומן חוזרים/אוטומטיים
+// עדכון 23.12.2026: אירועי יומן נכנסים ומוצגים בדף עד שנה קדימה (הבוט והדוח השבועי נשארים עם 7 הימים הקרובים)
 // המשימות נשמרות בגיליון גוגל "משימות – העוזר האישי" (נוצר אוטומטית בדרייב).
 // דף הסימון: כתובת ה-Web App + ?p=tasks&k=<TASKS_KEY>  (המפתח נוצר אוטומטית ונשמר במאפייני הסקריפט)
 
@@ -236,7 +237,11 @@ function addTaskLocked_(p, batchCallKeys) {
   // מניעת כפילות לפי כותרת: כבר יש משימה פעילה עם אותה כותרת
   const nt = normTitle_(p.title);
   if (nt) {
-    const same = all.filter(function (t) { return isActive_(t) && normTitle_(t.title) === nt; })[0];
+    // (23.12.2026: אירוע יומן רחוק בתאריך אחר לא נחשב כפילות, אחרת משימה חדשה עם אותו שם הייתה נבלעת בו)
+    const today0 = todayYmd_();
+    const same = all.filter(function (t) {
+      return isActive_(t) && normTitle_(t.title) === nt && !(farCalendar_(t, today0) && t.due !== p.due);
+    })[0];
     if (same) {
       // אם זה אירוע יומן ולמשימה הקיימת אין קישור – מחברים ביניהם
       if (p.ref && !same.ref) {
@@ -284,7 +289,7 @@ function listTasks_(p) {
   p = p || {};
   syncFromCalendar_();
   const q = String(p.query || '').trim();
-  let list = tasksAll_().filter(function (t) { return ['open', 'progress', 'postponed'].indexOf(t.status) >= 0; });
+  let list = tasksAll_().filter(function (t) { return ['open', 'progress', 'postponed'].indexOf(t.status) >= 0 && !farCalendar_(t, todayYmd_()); });
   if (q) list = list.filter(function (t) { return (t.contact + ' ' + t.owner + ' ' + t.title + ' ' + t.area).indexOf(q) >= 0; });
   // מיון לפי תאריך ושעה (בלי תאריך – בסוף), כדי שה-30 שמוצגות יהיו המוקדמות ביותר
   list.sort(function (a, b) {
@@ -322,8 +327,10 @@ function weeklySummary_(p) {
   p = p || {};
   syncFromCalendar_();
   const ws = weekStart_(new Date()).toISOString();
+  const today = todayYmd_();
   const all = tasksAll_();
   const week = all.filter(function (t) {
+    if (farCalendar_(t, today)) return false; // אירוע יומן רחוק (מעל 7 ימים) לא נספר בדוח השבועי
     const active = ['open', 'progress', 'postponed'].indexOf(t.status) >= 0;
     return active || t.created >= ws || (t.doneAt && t.doneAt >= ws) || t.updated >= ws;
   });
@@ -350,6 +357,7 @@ function closeWeek_() {
   tasksAll_().forEach(function (t) {
     if (['open', 'progress', 'postponed'].indexOf(t.status) >= 0 && t.created < ws) {
       if (t.due && t.due > today) return; // תאריך עתידי – המשימה לא נדחתה
+      if (t.source === 'calendar' && t.status === 'open' && t.due) return; // אירוע יומן נסגר לבד כשמועדו עובר – לא נספר כנדחה
       t.weeks = (Number(t.weeks) || 0) + 1;
       if (t.status === 'postponed') t.status = 'open';
       t.updated = new Date().toISOString();
@@ -1013,21 +1021,19 @@ function syncCalendar_(t) {
   }
 }
 // היומן → המשימות: שינוי שם / תאריך / ✅ / ❌ / מחיקה ביומן מתעדכנים במשימות,
-// ואירועים חדשים של השבוע נכנסים כמשימות. רץ לכל היותר פעם ב-2 דקות (בפתיחת הדף / שאלה לבוט).
+// ואירועים חדשים מתחילת השבוע ועד שנה קדימה נכנסים כמשימות. רץ לכל היותר פעם ב-2 דקות (בפתיחת הדף / שאלה לבוט).
 function syncFromCalendar_() {
   const cache = CacheService.getScriptCache();
   if (cache.get('calsync')) return;
   cache.put('calsync', '1', 120);
   try {
     const tz = 'Asia/Jerusalem';
-    const byRef = {};
+    const byRef = {}; closePastCalendar_(todayYmd_());
     tasksAll_().forEach(function (t) { if (t.ref) byRef[t.ref] = t; });
     const ws = weekStart_(new Date());
-    const we = new Date(ws.getTime() + 7 * 86400000);
-    const res = Calendar.Events.list(TASKS_CALENDAR_ID, {
-      timeMin: ws.toISOString(), timeMax: we.toISOString(), singleEvents: true, showDeleted: true, maxResults: 250,
-    });
-    (res.items || []).forEach(function (ev) {
+    const events = calendarEvents_(ws, new Date(Date.now() + CAL_DAYS_AHEAD * 86400000));
+    const fresh = [];
+    events.forEach(function (ev) {
       const ref = 'cal:' + ev.id;
       const t = byRef[ref];
       let summary = String(ev.summary || '').trim();
@@ -1046,13 +1052,83 @@ function syncFromCalendar_() {
         if (st && t.status !== st && t.status !== 'done') {
           t.status = st; t.doneAt = st === 'done' ? new Date().toISOString() : ''; changed = true;
         }
-        if (changed) { t.updated = new Date().toISOString(); taskWrite_(t); }
+        if (!st && t.status === 'done' && day && day >= todayYmd_() && /\(נסגר אוטומטית:/.test(String(t.note || ''))) { t.status = 'open'; t.doneAt = ''; changed = true; } if (changed) { t.updated = new Date().toISOString(); taskWrite_(t); }
       } else if (summary && !st && !skipCalendarEvent_(ev, summary)) {
-        addTask_({ title: summary, area: 'אחר', source: 'calendar', due: day, time: hm, ref: ref });
+        fresh.push({ title: summary, due: day, time: hm, ref: ref });
       }
     });
+    addCalendarTasks_(fresh);
   } catch (e) {
     console.log('calendar → tasks failed', e);
+  }
+}
+
+// ---------- יומן עד שנה קדימה (23.12.2026) ----------
+const CAL_DAYS_AHEAD = 366;
+// כל האירועים בטווח, כולל עמודי המשך (nextPageToken)
+function calendarEvents_(from, to) {
+  let out = [], token = '';
+  do {
+    const q = {
+      timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: true, showDeleted: true, maxResults: 2500,
+      fields: 'nextPageToken,items(id,status,summary,start,recurringEventId,recurrence,eventType)',
+    };
+    if (token) q.pageToken = token;
+    const res = Calendar.Events.list(TASKS_CALENDAR_ID, q);
+    out = out.concat(res.items || []);
+    token = res.nextPageToken || '';
+  } while (token);
+  return out;
+}
+// מוסיף אירועי יומן חדשים כמשימות: קריאה אחת וכתיבה אחת לגיליון, בלי כפילויות.
+function addCalendarTasks_(list) {
+  if (!list.length) return 0;
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (e) { console.log('calendar add: busy, next sync'); return 0; }
+  try {
+    const all = tasksAll_();
+    const weekEnd = Utilities.formatDate(new Date(weekStart_(new Date()).getTime() + 7 * 86400000 + 43200000), 'Asia/Jerusalem', 'yyyy-MM-dd');
+    const now = new Date().toISOString();
+    const rows = [];
+    list.forEach(function (p) {
+      if (all.some(function (t) { return t.ref === p.ref; })) return;
+      const title = String(p.title || '').slice(0, 200), nt = normTitle_(title);
+      if (!title) return;
+      const near = p.due < weekEnd;
+      const same = !nt ? null : all.filter(function (t) {
+        if (normTitle_(t.title) !== nt) return false;
+        if (t.due === p.due) return true;                       // אותו שם ואותו יום – בכל סטטוס
+        if (!isActive_(t)) return false;
+        const ref = String(t.ref || '');
+        if (ref.indexOf('call') === 0) return true;             // משימה משיחה עם אותו נוסח בדיוק
+        return !ref && (!t.due || near);                        // משימה בלי קישור ליומן: בלי תאריך, או אירוע של השבוע
+      })[0];
+      if (same) {
+        if (!same.ref && same.row) { // מחברים את המשימה הקיימת לאירוע
+          same.ref = p.ref;
+          same.due = p.due;
+          if (p.time) same.time = p.time;
+          same.updated = now;
+          taskWrite_(same);
+        }
+        return;
+      }
+      const t = {
+        id: 't' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), created: now, title: title, area: 'אחר',
+        contact: '', phone: '', owner: '', due: p.due || todayIL_(), time: p.time || '', status: 'open', note: '',
+        source: 'calendar', weeks: 0, updated: now, doneAt: '', ref: p.ref,
+      };
+      all.push(t);
+      rows.push(TASK_COLS.map(function (c) { return t[c]; }));
+    });
+    if (rows.length) {
+      const sh = tasksSheet_(), start = sh.getLastRow() + 1, missing = start + rows.length - 1 - sh.getMaxRows();
+      if (missing > 0) sh.insertRowsAfter(sh.getMaxRows(), missing + 200);
+      sh.getRange(start, 1, rows.length, TASK_COLS.length).setNumberFormat('@').setValues(rows);
+    }
+    return rows.length;
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }
 
@@ -1066,7 +1142,7 @@ function skipCalendarEvent_(ev, summary) {
   return false;
 }
 
-function authorizeCalendar() {
+/* תיקון 20.12.2026: משימה מהיומן שהתאריך שלה עבר נסגרת לבד (רק סטטוס פתוח, היומן עצמו לא משתנה). אירוע רחוק מ-7 ימים לא מוצג ברשימה של הבוט ולא נספר בדוח השבועי; בדף הוא כן מוצג (23.12.2026). */ function todayYmd_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd'); } function closePastCalendar_(today) { const now = new Date().toISOString(); tasksAll_().forEach(function (t) { if (t.source !== 'calendar' || t.status !== 'open') return; const due = String(t.due || '').slice(0, 10); if (!due || due >= today) return; t.status = 'done'; t.doneAt = now; t.updated = now; t.note = (t.note ? t.note + '\n' : '') + '(נסגר אוטומטית: מועד האירוע ' + due.split('-').reverse().join('.') + ' עבר)'; taskWrite_(t); }); } function farCalendar_(t, today) { if (t.source !== 'calendar') return false; const due = String(t.due || '').slice(0, 10); return !!due && ymdDaysBetween_(today, due) > 7; } function authorizeCalendar() {
   Logger.log('יומן: ' + Calendar.Calendars.get(TASKS_CALENDAR_ID).summary);
 }
 
